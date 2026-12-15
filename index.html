@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ELECTRO-QUEST 3D — Đấu Trường Tĩnh Điện</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Thanh trên cùng gọn nhẹ -->
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="lab-badge">VẬT LÝ 11 · 3D</span>
+        <h1 class="brand-title">ELECTRO-QUEST</h1>
+      </div>
+
+      <!-- Tiến trình 3 Phụ bản (mở khóa tuần tự theo quy trình thực nghiệm) -->
+      <nav class="dungeon-tabs" id="dungeonTabs" aria-label="Phụ bản">
+        <button type="button" class="d-tab is-active" data-dungeon="0">PB1 · Trường Tĩnh Điện</button>
+        <button type="button" class="d-tab is-locked" data-dungeon="1" title="Hoàn thành PB1 để mở khóa">PB2 · Vectơ &amp; Quỹ Đạo</button>
+        <button type="button" class="d-tab is-locked" data-dungeon="2" title="Hoàn thành PB2 để mở khóa">PB3 · Chúa Tể Tụ Điện</button>
+      </nav>
+
+      <!-- Điểm chiến đấu & Trợ giúp nhập vai (đã ẩn công cụ nghiên cứu SPSS khỏi màn hình HS) -->
+      <div class="top-actions">
+        <div class="score-pill" title="Tổng điểm chiến đấu">
+          <span>ĐIỂM</span>
+          <strong id="totalScoreVal">0</strong>
+        </div>
+        <button type="button" class="util-btn" id="scaffoldBtn" title="Mở gợi ý định hướng thực nghiệm (có ghi nhận vào nhật kí)">
+          Gợi ý kỹ thuật
+        </button>
+        <button type="button" class="util-btn" id="soundBtn" title="Bật / Tắt âm thanh">Âm thanh</button>
+      </div>
+    </header>
+
+    <!-- Không gian chính tỉ lệ 75% Sân đấu 3D / 25% Cảm biến & Thẻ bài -->
+    <main class="arena-layout">
+      <!-- BÊN TRÁI (75%): SÂN CHƠI MÔ PHỎNG 3D WEBGL -->
+      <section class="viewport-col">
+        <!-- Thanh máu HP Chiến đấu gọn trên đầu sân 3D -->
+        <div class="combat-hud">
+          <div class="fighter-card fighter-card--player">
+            <div class="fighter-head">
+              <span class="fighter-role" id="playerIdTag">KỸ SƯ TĨNH ĐIỆN</span>
+              <span class="hp-num" id="playerHpText">100 / 100 HP</span>
+            </div>
+            <div class="hp-track"><div class="hp-fill hp-fill--player" id="playerHpBar" style="width:100%"></div></div>
+          </div>
+
+          <div class="phase-pill" id="phasePill">PHA 1 · SOI CHỈ SỐ</div>
+
+          <div class="fighter-card fighter-card--enemy" id="enemyCardHud">
+            <div class="fighter-head">
+              <span class="hp-num" id="enemyHpText">100 / 100 HP</span>
+              <span class="fighter-role" id="enemyNameTag">QUÁI GƯƠNG COULOMB</span>
+            </div>
+            <div class="hp-track"><div class="hp-fill hp-fill--enemy" id="enemyHpBar" style="width:100%"></div></div>
+            <div class="shield-row" id="enemyShieldRow">
+              <span class="shield-tag">GIÁP NGỤY BIỆN:</span>
+              <span class="shield-pip is-on"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Khung Canvas 3D Three.js (độc lập, không bị chữ đè lên) -->
+        <div class="stage-3d" id="stage3dWrap">
+          <canvas id="webglCanvas"></canvas>
+
+          <div class="cam-controls">
+            <span class="cam-hint">Kéo chuột xoay 3D · Cuộn zoom</span>
+            <button type="button" class="cam-reset-btn" id="resetCamBtn">Đặt lại góc nhìn</button>
+          </div>
+
+          <div class="arena-toast hidden" id="arenaToast"></div>
+        </div>
+
+        <!-- Khung tương tác 4 Pha nằm riêng bên dưới sân 3D -->
+        <div class="phase-dock" id="phaseDock"></div>
+      </section>
+
+      <!-- BÊN PHẢI (25%): CẢM BIẾN THỜI GIAN THỰC & TÚI THẺ BÀI -->
+      <aside class="sidebar-col">
+        <!-- Bảng thông số cảm biến thời gian thực -->
+        <div class="panel-block">
+          <div class="panel-head">
+            <span>CẢM BIẾN THỜI GIAN THỰC</span>
+            <span class="live-dot">● LIVE</span>
+          </div>
+          <div class="sensor-grid" id="sensorGrid"></div>
+        </div>
+
+        <!-- Điều khiển thông số mô phỏng 3D -->
+        <div class="panel-block">
+          <div class="panel-head">
+            <span>ĐIỀU KHIỂN MÔ PHỎNG 3D</span>
+          </div>
+          <div class="sim-controls" id="simControls"></div>
+          <button type="button" class="run-sim-btn" id="runSimBtn">CHẠY MÔ PHỎNG 3D</button>
+        </div>
+
+        <!-- Túi Thẻ Bài: Thẻ Đạn Số Liệu & 6 Thẻ Định Luật -->
+        <div class="panel-block panel-block--cards">
+          <div class="panel-head">
+            <span>TÚI THẺ CHIẾN ĐẤU</span>
+            <span class="ammo-status" id="ammoStatusBadge">Đạn: Chưa rèn</span>
+          </div>
+
+          <!-- Thẻ Đạn Số Liệu (rỗng ban đầu, sáng lên khi chạy mô phỏng) -->
+          <div class="ammo-slot is-empty" id="ammoCardSlot">
+            <span class="ammo-tag">THẺ ĐẠN SỐ LIỆU</span>
+            <p class="ammo-text" id="ammoCardText">Chạy mô phỏng 3D ở Pha 2 để rèn đạn.</p>
+          </div>
+
+          <!-- 6 Thẻ Định Luật Vật Lý 11 -->
+          <div class="law-deck" id="lawDeck"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Hộp thoại Bắt đầu / Nhập mã học sinh -->
+  <div class="modal-backdrop" id="introModal">
+    <div class="modal-card modal-card--intro">
+      <div class="eyebrow">ĐẤU TRƯỜNG TĨNH ĐIỆN 3D · VẬT LÝ 11</div>
+      <h2 class="modal-title">ELECTRO-QUEST: Phá Giáp Ngụy Biện</h2>
+      <p class="modal-desc">
+        Vượt 03 Phụ bản 3D tiêu diệt đội quân ngụy biện của Tiến sĩ Sophos. Mọi định luật Điện trường 11 là vũ khí chiến đấu trực tiếp của bạn.
+      </p>
+
+      <div class="quick-flow">
+        <div class="flow-chip"><b>1. Soi chỉ số</b><span>Lọc dữ kiện thật</span></div>
+        <div class="flow-chip"><b>2. Rèn đạn 3D</b><span>Thao tác mô phỏng</span></div>
+        <div class="flow-chip"><b>3. Phản biện</b><span>Ghép Thẻ + Đạn</span></div>
+        <div class="flow-chip"><b>4. Kết liễu</b><span>Phá pha Hóa Cuồng</span></div>
+      </div>
+
+      <div class="field-row">
+        <label for="studentIdInput">Nhập Họ tên hoặc Mã số học sinh (Bắt buộc để ghi nhận thành tích riêng):</label>
+        <input type="text" id="studentIdInput" class="dark-input" placeholder="Ví dụ: 11A1_NguyenVanA" maxlength="28" autocomplete="off" />
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="primary-btn" id="startGameBtn">VÀO ĐẤU TRƯỜNG 3D</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hộp thoại Gợi ý Kỹ thuật -->
+  <div class="modal-backdrop hidden" id="dialogModal">
+    <div class="modal-card" id="dialogCard">
+      <div class="dialog-head">
+        <span class="dialog-badge" id="dialogBadge">CỐ VẤN KỸ THUẬT</span>
+        <button type="button" class="close-x-btn" id="closeDialogBtn">Đóng</button>
+      </div>
+      <div class="dialog-quote" id="dialogQuote"></div>
+      <div class="dialog-body" id="dialogBody"></div>
+    </div>
+  </div>
+
+  <!-- Hộp thoại Tổng kết trận / Thắng hoặc Thua -->
+  <div class="modal-backdrop hidden" id="resultModal">
+    <div class="modal-card modal-card--result">
+      <div class="eyebrow" id="resultEyebrow">KẾT QUẢ PHỤ BẢN</div>
+      <h2 class="modal-title" id="resultTitle">Hoàn thành Phụ bản</h2>
+      <div class="result-stats" id="resultStats"></div>
+      <div class="rubric-preview" id="rubricPreview"></div>
+      <div class="modal-actions modal-actions--split">
+        <button type="button" class="secondary-btn" id="retryDungeonBtn">Thử thách lại</button>
+        <button type="button" class="primary-btn" id="nextDungeonBtn">Sang Phụ bản tiếp theo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cổng Quản Trị Giáo Viên (Ẩn khỏi giao diện học sinh — Mở bằng Ctrl+Shift+G) -->
+  <div class="modal-backdrop hidden" id="configModal">
+    <div class="modal-card">
+      <div class="eyebrow">CỔNG GIÁO VIÊN &amp; NGHIÊN CỨU (CHỈ DÀNH CHO GV)</div>
+      <h2 class="modal-title">Quản Trị Thực Nghiệm &amp; Xuất Dữ Liệu</h2>
+      <p class="config-note" style="font-size:13px;color:#92A4BA;margin-bottom:10px">
+        Chế độ chuẩn: Vận hành bằng Bộ chẩn đoán ràng buộc vật lý (Rule-based) đảm bảo không sai lệch kiến thức. Để chấm tự luận mở bằng LLM (Gemini) mà không lộ khóa trên máy học sinh, hãy điền URL Backend Proxy của trường hoặc khóa thử nghiệm.
+      </p>
+      <div class="field-row">
+        <label for="apiKeyInput">URL Proxy chấm tự luận / Khóa API thử nghiệm (Tùy chọn):</label>
+        <input type="password" id="apiKeyInput" class="dark-input" placeholder="https://your-proxy... hoặc API Key" autocomplete="off" />
+      </div>
+      <div class="modal-actions modal-actions--split" style="margin-bottom:10px">
+        <button type="button" class="secondary-btn" id="teacherUnlockBtn">Mở khóa cả 3 Phụ bản (Demo)</button>
+        <button type="button" class="primary-btn" id="teacherExportCsvBtn">Xuất Dữ Liệu Hành Vi (.csv)</button>
+      </div>
+      <div class="modal-actions modal-actions--split">
+        <button type="button" class="secondary-btn" id="clearKeyBtn">Dùng chế độ chuẩn</button>
+        <div class="right-btns">
+          <button type="button" class="secondary-btn" id="closeConfigBtn">Đóng</button>
+          <button type="button" class="primary-btn" id="saveConfigBtn">Lưu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="libs/three.min.js"></script>
+  <script src="scene-3d.js"></script>
+  <script src="electro-quest-data.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
